@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mega Pharmacy MS</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+:root{--primary:#0f4c81;--secondary:#16a34a;--bg:#f1f5f9;--danger:#dc2626}
+body{margin:0;font-family:Segoe UI;background:var(--bg)}
+
+.page{display:none;padding:20px;max-width:1200px;margin:auto}
+.page.active{display:block}
+
+nav{display:none;justify-content:space-between;background:linear-gradient(90deg,var(--primary),#0c3a63);color:#fff;padding:14px}
+nav button{background:none;border:none;color:white;margin-left:12px;cursor:pointer;font-weight:600}
+.card{background:white;padding:20px;border-radius:10px;margin-bottom:20px;box-shadow:0 4px 6px rgba(0,0,0,.1)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+input,select,textarea{padding:10px;border:1px solid #ddd;border-radius:6px;width:100%;margin:5px 0}
+button{background:var(--secondary);color:white;border:none;padding:10px 18px;border-radius:6px;font-weight:bold;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:10px}
+th,td{border:1px solid #eee;padding:10px}
+th{background:#f8fafc;color:var(--primary)}
+.thumb{width:40px;height:40px;border-radius:6px}
+.badge{background:#dcfce7;color:#166534;padding:4px 8px;border-radius:4px;font-size:12px}
+.expiry{color:var(--danger);font-weight:bold}
+.total{text-align:right;font-size:1.2rem}
+
+/* NEW STYLES FOR BILL DEMO */
+#billDemoOverlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.7);
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+}
+.demo-content {
+    background: white;
+    padding: 30px;
+    border-radius: 8px;
+    width: 350px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.3);
+}
+.demo-header { border-bottom: 2px dashed #ddd; padding-bottom: 10px; margin-bottom: 10px; text-align: center; }
+.demo-footer { border-top: 2px dashed #ddd; padding-top: 10px; margin-top: 10px; text-align: center; }
+</style>
+</head>
+
+<body>
+
+<div id="loginScreen" style="height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0f4c81,#16a34a)">
+<div class="card" style="width:350px;text-align:center">
+<h2>🏥 Mega Pharmacy</h2>
+<input id="userInp" placeholder="Username">
+<input id="passInp" type="password" placeholder="Password">
+<select id="roleInp">
+<option value="admin">Admin</option>
+<option value="staff">Staff</option>
+</select><br><br>
+<button onclick="handleLogin()" style="width:100%">Login</button>
+</div>
+</div>
+
+<nav id="navbar">
+<b>🏥 Mega Pharmacy</b>
+<div>
+<button onclick="showPage('inventory')">Inventory</button>
+<button onclick="showPage('billing')">Billing</button>
+<button onclick="showPage('sales')">Sales</button>
+<button onclick="showPage('profit')">Profit Graph</button>
+<button onclick="showPage('settings')">Settings</button>
+<button onclick="logout()" style="color:#fca5a5">Logout</button>
+</div>
+</nav>
+
+<div id="inventory" class="page">
+<h2>Inventory</h2>
+<div class="card">
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+<input id="medName" placeholder="Medicine Name">
+<input id="medPhoto" placeholder="Image URL">
+<input id="medCost" type="number" placeholder="Cost Price">
+<input id="medPrice" type="number" placeholder="Selling Price">
+<input id="medQty" type="number" placeholder="Quantity">
+<input id="medExp" type="date">
+</div>
+<button onclick="addMed()" style="margin-top:10px">+ Add Medicine</button>
+</div>
+
+<div class="card">
+<table>
+<thead>
+<tr>
+  <th>Photo</th>
+  <th>Name</th>
+  <th>Price</th>
+  <th>Stock</th>
+  <th>Expiry</th>
+  <th>Action</th>
+</tr>
+</thead>
+
+<tbody id="invTable"></tbody>
+</table>
+</div>
+</div>
+
+
+<div id="billing" class="page">
+<h2>Billing</h2>
+<div class="grid">
+<div class="card">
+<select id="billSelect" size="6"></select>
+<input id="billQty" type="number" value="1">
+<button onclick="addToBill()" style="width:100%">Add</button>
+</div>
+
+<div class="card">
+<input id="custName" placeholder="Customer Name">
+<input id="custPhone" placeholder="Phone">
+</div>
+</div>
+
+<div class="card">
+<table>
+<thead><tr><th>Item</th><th>Qty</th><th>Total</th></tr></thead>
+<tbody id="billBody"></tbody>
+</table>
+<div class="total">Total: Rs <span id="billTotal">0</span></div>
+<button onclick="finalizeBill()" style="width:100%;background:var(--primary)">Finalize</button>
+</div>
+</div>
+
+<div id="billDemoOverlay">
+    <div class="demo-content">
+        <div class="demo-header">
+            <h3>🏥 MEGA PHARMACY</h3>
+            <p>Customer: <span id="demoCust"></span></p>
+            <small id="demoDate"></small>
+        </div>
+        <div id="demoItems"></div>
+        <div class="demo-footer">
+            <h4>Total Paid: Rs <span id="demoTotal"></span></h4>
+            <p>--- Thank You ---</p>
+            <button onclick="closeBillDemo()" style="width:100%">Done / Close</button>
+        </div>
+    </div>
+</div>
+
+<div id="sales" class="page">
+<h2>Sales History</h2>
+<div class="card">
+<table>
+<thead><tr><th>Date</th><th>Customer</th><th>Total</th></tr></thead>
+<tbody id="salesBody"></tbody>
+</table>
+</div>
+</div>
+
+<div id="profit" class="page">
+<h2>Profit Graph</h2>
+
+<div class="card">
+<h3>Profit per Item</h3>
+<table>
+<thead><tr><th>Medicine</th><th>Qty Sold</th><th>Profit</th></tr></thead>
+<tbody id="profitTable"></tbody>
+</table>
+</div>
+
+<div class="card">
+<h3>Monthly Profit & Revenue</h3>
+<canvas id="profitChart" style="width:100%;height:400px"></canvas>
+</div>
+</div>
+
+<div id="settings" class="page">
+<h2>Settings</h2>
+<div class="card">
+<h3>Change Password</h3>
+<input id="oldPass" type="password" placeholder="Old Password">
+<input id="newPass" type="password" placeholder="New Password">
+<input id="confirmPass" type="password" placeholder="Confirm New Password"><br>
+<button onclick="changePassword()">Change Password</button>
+</div>
+</div>
+
+<script>
+/* USERS */
+let users=[
+{username:"admin",password:"admin2026",role:"admin"},
+{username:"staff",password:"staff001",role:"staff"}
+];
+
+let inventory=JSON.parse(localStorage.getItem("inventory"))||[];
+let sales=JSON.parse(localStorage.getItem("sales"))||[];
+let cart=[],total=0;
+let currentUser = null;
+
+/* LOGIN */
+function handleLogin(){
+let u=userInp.value,p=passInp.value,r=roleInp.value;
+let user=users.find(x=>x.username===u&&x.password===p&&x.role===r);
+if(!user) return alert("Invalid login");
+currentUser = user;
+loginScreen.style.display="none";
+navbar.style.display="flex";
+loadInventory();
+showPage("inventory");
+}
+function logout(){location.reload();}
+function showPage(id){
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById(id).classList.add("active");
+if(id==="sales")loadSales();
+if(id==="profit")loadProfit();
+}
+
+/* INVENTORY */
+function addMed(){
+if(!medName.value||!medPrice.value||!medQty.value)
+return alert("Fill required fields");
+
+const qtyToAdd = Number(medQty.value);
+let existing = inventory.find(m => m.name.toLowerCase() === medName.value.toLowerCase());
+if(existing){
+existing.qty += qtyToAdd;
+existing.price = Number(medPrice.value);
+existing.cost  = Number(medCost.value || existing.cost);
+existing.exp   = medExp.value || existing.exp;
+} else {
+inventory.push({
+id: Date.now(),
+name: medName.value,
+photo: medPhoto.value || "https://cdn-icons-png.flaticon.com/512/883/883356.png",
+cost: Number(medCost.value) || 0,
+price: Number(medPrice.value),
+qty: qtyToAdd,
+exp: medExp.value
+});
+}
+localStorage.setItem("inventory", JSON.stringify(inventory));
+clearForm(); loadInventory(); alert("Stock updated successfully");
+}
+function clearForm(){medName.value=medPhoto.value=medCost.value=medPrice.value=medQty.value=medExp.value="";}
+function loadInventory(){
+  invTable.innerHTML=""; billSelect.innerHTML="";
+  inventory.forEach((m,index)=>{
+    let expSoon = m.exp && (new Date(m.exp)-new Date() < 30*86400000);
+    invTable.innerHTML+=`
+    <tr>
+      <td><img src="${m.photo}" class="thumb"></td>
+      <td>${m.name}</td>
+      <td>Rs ${m.price}</td>
+      <td>${m.qty}</td>
+      <td>${expSoon ? '<span class="expiry">Expiring Soon</span>' : (m.exp || 'N/A')}</td>
+      <td>
+        <button onclick="editMed(${index})" style="background:#2563eb">Edit</button>
+        <button onclick="deleteMed(${index})" style="background:#dc2626">Delete</button>
+      </td>
+    </tr>`;
+    if(m.qty>0) billSelect.innerHTML+=`<option value="${m.id}">${m.name} (${m.qty})</option>`;
+  });
+}
+function editMed(index){
+  let m = inventory[index];
+  medName.value  = m.name; medPhoto.value = m.photo; medCost.value  = m.cost;
+  medPrice.value = m.price; medQty.value = m.qty; medExp.value = m.exp;
+  inventory.splice(index,1);
+  localStorage.setItem("inventory", JSON.stringify(inventory));
+  loadInventory();
+  alert("Edit the details and click 'Add Medicine' to save changes");
+}
+function deleteMed(index){
+  if(!confirm("Are you sure?")) return;
+  inventory.splice(index,1);
+  localStorage.setItem("inventory", JSON.stringify(inventory));
+  loadInventory();
+  alert("Medicine deleted successfully");
+}
+
+/* BILLING */
+function addToBill(){
+let m=inventory.find(x=>x.id==billSelect.value); let q=+billQty.value;
+if(!m||m.qty<q) return alert("Stock issue");
+m.qty-=q;
+let t=q*m.price; cart.push({name:m.name,qty:q,total:t,cost:m.cost});
+total+=t;
+billBody.innerHTML+=`<tr><td>${m.name}</td><td>${q}</td><td>${t}</td></tr>`;
+billTotal.innerText=total;
+localStorage.setItem("inventory",JSON.stringify(inventory));
+}
+
+function finalizeBill(){
+if(!custName.value) return alert("Customer required");
+if(cart.length === 0) return alert("Cart is empty");
+
+const dateStr = new Date().toLocaleString();
+sales.push({date:dateStr,name:custName.value,total,items:cart});
+localStorage.setItem("sales",JSON.stringify(sales));
+
+// Populate Demo Modal
+document.getElementById('demoCust').innerText = custName.value;
+document.getElementById('demoDate').innerText = dateStr;
+document.getElementById('demoTotal').innerText = total;
+let itemHtml = "<table><tr><th>Item</th><th>Qty</th><th>Price</th></tr>";
+cart.forEach(c => {
+    itemHtml += `<tr><td>${c.name}</td><td>${c.qty}</td><td>${c.total}</td></tr>`;
+});
+itemHtml += "</table>";
+document.getElementById('demoItems').innerHTML = itemHtml;
+
+// Show Overlay
+document.getElementById('billDemoOverlay').style.display = 'flex';
+}
+
+/* NEW FUNCTION: CLOSES THE BILL OVERLAY WITHOUT REFRESHING */
+function closeBillDemo() {
+    // Hide the overlay
+    document.getElementById('billDemoOverlay').style.display = 'none';
+    
+    // Reset Billing data
+    cart = [];
+    total = 0;
+    billBody.innerHTML = "";
+    billTotal.innerText = "0";
+    custName.value = "";
+    custPhone.value = "";
+    
+    // Refresh inventory to show updated stock levels
+    loadInventory();
+}
+
+function loadSales(){salesBody.innerHTML=""; sales.forEach(s=>{salesBody.innerHTML+=`<tr><td>${s.date}</td><td>${s.name}</td><td>${s.total}</td></tr>`;});}
+
+/* SETTINGS */
+function changePassword(){
+let oldP=oldPass.value,newP=newPass.value,confirmP=confirmPass.value;
+if(oldP!==currentUser.password) return alert("Old password incorrect");
+if(newP!==confirmP) return alert("Passwords do not match");
+currentUser.password=newP;
+alert("Password changed successfully");
+oldPass.value=newPass.value=confirmPass.value="";
+}
+
+/* PROFIT & GRAPH */
+function loadProfit(){
+profitTable.innerHTML="";
+let itemProfit={}; let monthlyProfit={}, monthlyRevenue={};
+
+sales.forEach(s=>{
+  let month=(new Date(s.date)).toLocaleString('default',{month:'short',year:'numeric'});
+  monthlyProfit[month]=(monthlyProfit[month]||0);
+  monthlyRevenue[month]=(monthlyRevenue[month]||0)+s.total;
+  s.items.forEach(i=>{
+    if(!itemProfit[i.name]) itemProfit[i.name]={qty:0,profit:0};
+    itemProfit[i.name].qty+=i.qty;
+    itemProfit[i.name].profit+= (i.total - i.qty*i.cost);
+    monthlyProfit[month]+= (i.total - i.qty*i.cost);
+  });
+});
+
+for(let med in itemProfit){
+  profitTable.innerHTML+=`<tr><td>${med}</td><td>${itemProfit[med].qty}</td><td>Rs ${itemProfit[med].profit}</td></tr>`;
+}
+
+// Graph
+let ctx=document.getElementById("profitChart").getContext("2d");
+new Chart(ctx,{
+type:'bar',
+data:{
+  labels:Object.keys(monthlyProfit),
+  datasets:[
+    {label:'Profit',data:Object.values(monthlyProfit),backgroundColor:'#16a34a'},
+    {label:'Revenue',data:Object.values(monthlyRevenue),backgroundColor:'#0f4c81'}
+  ]
+},
+options:{responsive:true,plugins:{legend:{position:'top'}},scales:{y:{beginAtZero:true}}}
+});
+}
+</script>
+</body>
+</html>
